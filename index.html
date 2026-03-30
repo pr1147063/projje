@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Soldier Health Tracking – Project Submission</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy2: #0f2044;
+    --steel: #1a3a6b;
+    --blue: #2563eb;
+    --cyan: #06b6d4;
+    --gold: #f59e0b;
+    --amber: #fbbf24;
+    --white: #f0f4ff;
+    --muted: #94a3b8;
+    --danger: #ef4444;
+    --success: #10b981;
+    --border: rgba(37,99,235,0.25);
+    --glow: 0 0 30px rgba(37,99,235,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(37,99,235,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37,99,235,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── HEADER BAR ── */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .top-bar .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--cyan);
+  }
+  .top-bar .status::before {
+    content: '';
+    width: 7px; height: 7px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── COVER SECTION ── */
+  .cover {
+    padding: 80px 0 60px;
+    position: relative;
+  }
+
+  .cover-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(37,99,235,0.15);
+    border: 1px solid rgba(37,99,235,0.4);
+    padding: 6px 16px;
+    border-radius: 2px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .cover h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 84px);
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    color: var(--white);
+    margin-bottom: 12px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .cover h1 span { color: var(--cyan); }
+
+  .cover .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 48px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .meta-item {
+    background: rgba(10,22,40,0.9);
+    padding: 16px 20px;
+  }
+
+  .meta-item .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .meta-item .value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--white);
+  }
+
+  /* ── SECTION ── */
+  .section {
+    margin-top: 64px;
+    animation: fadeUp 0.7s ease both;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .section-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 0.1em;
+    min-width: 28px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 0.05em;
+    color: var(--white);
+    flex: 1;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--blue), transparent);
+  }
+
+  /* ── SUBSECTION ── */
+  .subsection {
+    margin-bottom: 32px;
+  }
+
+  .subsection h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--gold);
+  }
+
+  p {
+    color: rgba(240,244,255,0.8);
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 14px;
+  }
+
+  /* ── BULLET LIST ── */
+  .bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bullet-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 14px;
+    color: rgba(240,244,255,0.8);
+    line-height: 1.7;
+  }
+
+  .bullet-list li::before {
+    content: '▸';
+    color: var(--cyan);
+    font-size: 12px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ── CALLOUT BOX ── */
+  .callout {
+    background: rgba(37,99,235,0.08);
+    border: 1px solid rgba(37,99,235,0.3);
+    border-left: 4px solid var(--blue);
+    padding: 20px 24px;
+    margin: 24px 0;
+    font-size: 14px;
+    color: rgba(240,244,255,0.9);
+    line-height: 1.8;
+  }
+
+  .callout.gold {
+    background: rgba(245,158,11,0.07);
+    border-color: rgba(245,158,11,0.25);
+    border-left-color: var(--gold);
+  }
+
+  .callout.green {
+    background: rgba(16,185,129,0.07);
+    border-color: rgba(16,185,129,0.25);
+    border-left-color: var(--success);
+  }
+
+  /* ── TECH TABLE ── */
+  .tech-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+
+  .tech-table th {
+    background: var(--steel);
+    color: var(--cyan);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 2px solid var(--blue);
+  }
+
+  .tech-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(37,99,235,0.12);
+    color: rgba(240,244,255,0.85);
+    vertical-align: top;
+  }
+
+  .tech-table tr:nth-child(even) td {
+    background: rgba(37,99,235,0.04);
+  }
+
+  .tech-table td:first-child {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tech-table td:nth-child(2) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 24px 0;
+  }
+
+  .flow-step {
+    background: rgba(37,99,235,0.12);
+    border: 1px solid rgba(37,99,235,0.35);
+    padding: 10px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--white);
+    text-align: center;
+    line-height: 1.4;
+    flex: 1;
+    min-width: 100px;
+  }
+
+  .flow-step .step-label {
+    font-size: 9px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .flow-arrow {
+    color: var(--cyan);
+    font-size: 18px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* ── ALERT BADGES ── */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .badge.green { background: rgba(16,185,129,0.2); color: var(--success); border: 1px solid var(--success); }
+  .badge.yellow { background: rgba(251,191,36,0.15); color: var(--amber); border: 1px solid var(--amber); }
+  .badge.red { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid var(--danger); }
+
+  /* ── LOOM SCRIPT ── */
+  .script-segment {
+    margin-bottom: 28px;
+  }
+
+  .script-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .script-text {
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid rgba(6,182,212,0.4);
+    padding: 16px 20px;
+    font-size: 14px;
+    color: rgba(240,244,255,0.85);
+    line-height: 1.8;
+    font-style: italic;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 48px 0;
+  }
+
+  /* ── FOOTER ── */
+  .doc-footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section { animation: fadeUp 0.6s ease both; }
+  .section:nth-child(2) { animation-delay: 0.05s; }
+  .section:nth-child(3) { animation-delay: 0.1s; }
+  .section:nth-child(4) { animation-delay: 0.15s; }
+  .section:nth-child(5) { animation-delay: 0.2s; }
+
+  /* ── CORNER DECORATION ── */
+  .cover::after {
+    content: '';
+    position: absolute;
+    top: 60px;
+    right: 0;
+    width: 280px;
+    height: 280px;
+    background: radial-gradient(circle at top right, rgba(37,99,235,0.12), transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── HIGHLIGHT ── */
+  .hl { color: var(--cyan); font-weight: 600; }
+  .hl-gold { color: var(--gold); font-weight: 600; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  .card {
+    background: rgba(37,99,235,0.06);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+
+  .card h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .two-col { grid-template-columns: 1fr; }
+    .flow { flex-direction: column; align-items: stretch; }
+    .flow-arrow { transform: rotate(90deg); align-self: center; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <span>ASSIGNMENT SUBMISSION // AGENTIC AI WORKFLOWS</span>
+    <span class="status">SYSTEM ACTIVE</span>
+  </div>
+
+  <!-- COVER -->
+  <div class="cover">
+    <div class="cover-badge">🛡 Defense AI · Health Monitoring · Agentic Systems</div>
+    <h1>AI-POWERED<br><span>SOLDIER HEALTH</span><br>TRACKING SYSTEM</h1>
+    <p class="subtitle">Using Agentic Workflows &amp; Autonomous AI Decision-Making</p>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <div class="label">Course</div>
+        <div class="value">Agentic AI Systems &amp; Workflows</div>
+      </div>
+      <div class="meta-item">
+        <div class="label">Assignment Type</div>
+        <div class="value">Project Submission + Demo</div>
+      </div>
+      <div class="meta-item">
+        <div class="label">Submitted By</div>
+        <div class="value">Payal Rathod</div>
+      </div>
+      <div class="meta-item">
+        <div class="label">Date</div>
+        <div class="value">March 30, 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 1. PROBLEM STATEMENT -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Problem Statement</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="subsection">
+      <h3>What is the Problem?</h3>
+      <p>Soldiers operating in active combat zones, remote border outposts, and high-stress training environments face a constant invisible threat — <span class="hl">deteriorating physical health</span>. Conditions like heat stroke, cardiac abnormalities, dehydration, and extreme fatigue can strike without warning. Traditional military health monitoring relies almost entirely on periodic check-ups, self-reporting, or field medics manually observing soldiers.</p>
+      <p>The core problem is this:</p>
+      <ul class="bullet-list">
+        <li>There is no real-time, continuous, <span class="hl">autonomous system</span> that monitors soldier health and immediately acts when something goes wrong.</li>
+        <li>Decisions about whether to evacuate, alert a medic, or flag a unit are still largely made by humans — often too slowly.</li>
+        <li>In high-stakes situations, even a <span class="hl-gold">2-minute delay</span> in detecting a health emergency can cost a life.</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3>Why Does This Problem Matter?</h3>
+      <p>Military health failures are not just operational — they are human. Every year, soldiers lose their lives not from enemy engagement, but from preventable medical events that went undetected. Heat stroke accounts for hundreds of training casualties globally. Cardiac events under stress are underreported.</p>
+      <div class="callout gold">
+        Beyond the battlefield, this problem applies to athletes in extreme training, firefighters and first responders, and industrial workers in high-heat zones. A real-time, AI-driven health monitoring system that can make autonomous decisions — not just collect data — is the missing piece.
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. APPROACH -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Approach &amp; Thought Process</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="subsection">
+      <h3>Breaking Down the Problem</h3>
+      <p>Instead of building a simple dashboard that displays sensor values, the system was designed around an <span class="hl">agentic philosophy</span>: the AI does not just show data — it thinks, decides, and acts.</p>
+
+      <div class="two-col">
+        <div class="card">
+          <h4>📡 Data Collection</h4>
+          <p style="font-size:13px; margin:0">Simulate realistic biometric data as if coming from wearable field sensors on soldiers.</p>
+        </div>
+        <div class="card">
+          <h4>🧠 Intelligence Layer</h4>
+          <p style="font-size:13px; margin:0">AI agents interpret readings, detect anomalies, and reason about compound risk patterns.</p>
+        </div>
+        <div class="card">
+          <h4>⚙️ Decision Engine</h4>
+          <p style="font-size:13px; margin:0">Agents autonomously decide what action to take — alert, escalate, or recommend — without human input.</p>
+        </div>
+        <div class="card">
+          <h4>📢 Output &amp; Action</h4>
+          <p style="font-size:13px; margin:0">Deliver tiered alerts, risk scores, and plain-English medical recommendations instantly.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>Step-by-Step System Design</h3>
+      <ul class="bullet-list">
+        <li><strong>Step 1 – Sensor Simulation:</strong> A Python module continuously generates biometric data — heart rate, body temperature, SpO2, hydration level, and stress index — fluctuating within normal and abnormal ranges.</li>
+        <li><strong>Step 2 – Data Ingestion via FastAPI:</strong> A FastAPI server receives the sensor stream and exposes REST endpoints for the agent pipeline and frontend.</li>
+        <li><strong>Step 3 – Agentic Workflow with LangGraph:</strong> A stateful multi-agent graph with three specialized agents: Vitals Analyst, Risk Assessment, and Action Agent.</li>
+        <li><strong>Step 4 – AI Reasoning via Groq (LLaMA 3):</strong> Each agent reasons in natural language, weighing multiple signals together — not simple if/then rules.</li>
+        <li><strong>Step 5 – Frontend Dashboard:</strong> A live HTML/CSS/JS dashboard shows soldier stats, alert levels, and AI-generated summaries in real time.</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3>What Makes This Unique?</h3>
+      <ul class="bullet-list">
+        <li><span class="hl">Agentic Reasoning:</span> No hardcoded thresholds. Agents reason across multiple vitals simultaneously like a trained field medic.</li>
+        <li><span class="hl">Stateful Graph Execution:</span> LangGraph maintains agent state across the monitoring loop — decisions are based on trends, not single-moment spikes.</li>
+        <li><span class="hl">Composability:</span> Each agent is modular. New specialists (e.g., Mental Health Monitor) can be added without rewriting the system.</li>
+        <li><span class="hl">Human-in-the-Loop Ready:</span> Commanders or medics can override agent decisions at any point.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. TECH STACK -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Tech Stack</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <table class="tech-table">
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>Technology</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Frontend</td><td>HTML5 / CSS3 / Vanilla JS</td><td>Live dashboard, alert display, soldier cards</td></tr>
+        <tr><td>Backend</td><td>Python 3.11 + FastAPI</td><td>REST API, sensor simulation, data routing</td></tr>
+        <tr><td>Agent Framework</td><td>LangChain + LangGraph</td><td>Multi-agent orchestration, stateful graph</td></tr>
+        <tr><td>LLM Provider</td><td>Groq API (LLaMA 3)</td><td>Fast AI inference for agent reasoning</td></tr>
+        <tr><td>Data Layer</td><td>Pydantic + In-memory store</td><td>Data validation and session state</td></tr>
+        <tr><td>Dev Tools</td><td>Uvicorn, dotenv, httpx</td><td>Server, environment config, async calls</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:20px">
+      <strong>Why Groq?</strong> In a health emergency, response time matters. Groq's LPU inference engine delivers LLaMA 3 responses in under 300ms — far faster than standard GPU-based providers. When an agent needs to decide on a critical alert, milliseconds are meaningful.
+    </div>
+  </div>
+
+  <!-- 4. BUILD EXPLANATION -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Build Explanation</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="subsection">
+      <h3>End-to-End System Flow</h3>
+      <div class="flow">
+        <div class="flow-step"><span class="step-label">Input</span>Sensor<br>Simulator</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-label">API</span>FastAPI<br>Ingest</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-label">Agent 1</span>Vitals<br>Analyst</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-label">Agent 2</span>Risk<br>Assessor</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-label">Agent 3</span>Action<br>Agent</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><span class="step-label">Output</span>Alert +<br>Dashboard</div>
+      </div>
+
+      <ul class="bullet-list" style="margin-top:20px">
+        <li>Every 5 seconds, the sensor simulator pushes a packet: heart_rate, temperature, spo2, hydration, stress_index, soldier_id.</li>
+        <li>The FastAPI <code style="background:rgba(6,182,212,0.1);color:var(--cyan);padding:1px 6px;border-radius:2px">/monitor</code> endpoint receives it and feeds the LangGraph pipeline.</li>
+        <li>The <span class="hl">Vitals Analyst Agent</span> produces a structured natural-language interpretation of the readings.</li>
+        <li>The <span class="hl">Risk Assessment Agent</span> computes a risk score 0–100 and assigns NORMAL, CAUTION, or CRITICAL.</li>
+        <li>The <span class="hl">Action Agent</span> decides: log quietly (NORMAL), yellow alert + recommendations (CAUTION), or emergency escalation with evacuation guidance (CRITICAL).</li>
+        <li>Results push to the dashboard. Soldier cards change color. AI reasoning appears in plain English.</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3>Alert Tier System</h3>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:160px;background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.3);padding:16px 20px;border-left:4px solid var(--success)">
+          <div style="margin-bottom:8px"><span class="badge green">● Normal</span></div>
+          <p style="font-size:13px;margin:0;color:rgba(240,244,255,0.7)">All vitals within acceptable range. Reading is logged. No action required.</p>
+        </div>
+        <div style="flex:1;min-width:160px;background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.3);padding:16px 20px;border-left:4px solid var(--amber)">
+          <div style="margin-bottom:8px"><span class="badge yellow">⚠ Caution</span></div>
+          <p style="font-size:13px;margin:0;color:rgba(240,244,255,0.7)">One or more vitals drifting. Medical recommendation generated. Unit commander notified.</p>
+        </div>
+        <div style="flex:1;min-width:160px;background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.3);padding:16px 20px;border-left:4px solid var(--danger)">
+          <div style="margin-bottom:8px"><span class="badge red">🔴 Critical</span></div>
+          <p style="font-size:13px;margin:0;color:rgba(240,244,255,0.7)">Emergency condition detected. Evacuation guidance issued. Immediate escalation to field medic.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3>Key Features</h3>
+      <ul class="bullet-list">
+        <li>Multi-agent architecture with three specialized AI agents working in sequence</li>
+        <li>Real-time biometric simulation covering 5 vital health parameters</li>
+        <li>Composite risk scoring engine analyzing all vitals together</li>
+        <li>Plain-English AI summaries explaining why an alert was raised</li>
+        <li>Trend detection — agents flag gradual deterioration, not just spike events</li>
+        <li>Modular graph design — agents can be added, removed, or replaced independently</li>
+        <li>Fully decoupled REST API architecture between frontend and backend</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 5. WHY IT MATTERS -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">Why This Matters</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="subsection">
+      <h3>Real-World Applications</h3>
+      <ul class="bullet-list">
+        <li><span class="hl-gold">Military &amp; Defense:</span> Continuous field monitoring for infantry, special operations, and training programs</li>
+        <li><span class="hl-gold">Emergency Services:</span> Firefighter and paramedic health tracking in active incidents</li>
+        <li><span class="hl-gold">Professional Sports:</span> Athlete monitoring during high-intensity competition</li>
+        <li><span class="hl-gold">Industrial Safety:</span> Worker health monitoring in mines, steel plants, or chemical facilities</li>
+        <li><span class="hl-gold">Remote Healthcare:</span> Monitoring of patients in rural or disconnected areas via satellite-connected wearables</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3>Personal Reflection</h3>
+      <div class="callout green">
+        Most health monitoring tools I had seen before this project were dashboards — they showed data beautifully but left all the thinking to a human. The challenge here was making the AI think. Using LangGraph forced me to reason about workflows in a new way — mapping out which agent should know what, when to pass state forward, and how to make the system resilient.
+        <br><br>
+        The moment the system successfully flagged a simulated heat stroke — raising a CRITICAL alert with a specific evacuation recommendation before I had even looked at the raw numbers — I understood what agentic AI truly means: <strong style="color:var(--success)">the system is not waiting for me. It is already ahead of me.</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. LOOM SCRIPT -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">Loom Video Script</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <p style="margin-bottom:24px"><span class="badge yellow">~7 Minutes Total</span> &nbsp; Timed sections below for pacing.</p>
+
+    <div class="script-segment">
+      <div class="script-time">▶ 0:00 – 0:45 · INTRODUCTION</div>
+      <div class="script-text">"Hey everyone — welcome to my project walkthrough. My name is [Your Name], and today I'm going to walk you through my submission for the Agentic AI Workflows assignment. The project I built is called the AI-Powered Soldier Health Tracking System. The core idea is simple: instead of just collecting health data and showing it on a screen, I wanted the AI to actively monitor, reason, and respond — just like a digital field medic running 24/7. Let's dive in."</div>
+    </div>
+
+    <div class="script-segment">
+      <div class="script-time">▶ 0:45 – 1:45 · PROBLEM STATEMENT</div>
+      <div class="script-text">"Why soldiers? Because this problem sits at the intersection of life-critical decision-making and real-time AI. Soldiers face health risks every day — heat stroke, dehydration, cardiac stress — that often go undetected until it's too late. Current systems are either manual check-ups or basic sensor dashboards. Neither is smart enough to act on its own. The question I started with was: what if the system didn't just show the data — what if it actually made decisions? That's the problem this project solves."</div>
+    </div>
+
+    <div class="script-segment">
+      <div class="script-time">▶ 1:45 – 4:00 · SYSTEM WALKTHROUGH &amp; DEMO</div>
+      <div class="script-text">"Let me show you the system. On screen you can see the dashboard — HTML, CSS, and JavaScript. Each card represents a soldier. You can see their live vitals: heart rate, temperature, blood oxygen, hydration, and stress index. The color tells you their status — green for normal, yellow for caution, red for critical. Every 5 seconds, new sensor data comes in and passes through a three-agent pipeline I built with LangGraph. Agent one interprets the raw numbers. Agent two computes a risk score. Agent three decides the action. Watch what happens when I simulate a heat stress event... [pause] ...the card turns red, the AI explains why in plain English, and evacuation is already recommended. That entire chain happened in under two seconds. That's agentic AI."</div>
+    </div>
+
+    <div class="script-segment">
+      <div class="script-time">▶ 4:00 – 5:30 · TECH DECISIONS</div>
+      <div class="script-text">"FastAPI for its async speed and auto-generated docs. LangGraph over plain LangChain chains because health monitoring is stateful — the graph model lets me define exactly when agents hand off to each other, and supports conditional routing for emergencies. Groq with LLaMA 3 for inference speed — responses in under 300ms, which matters when lives are on the line. And vanilla JS on the frontend — lightweight, transparent, easy to inspect and explain."</div>
+    </div>
+
+    <div class="script-segment">
+      <div class="script-time">▶ 5:30 – 6:30 · WHAT I LEARNED</div>
+      <div class="script-text">"The biggest lesson: learning to think in graphs, not chains. I instinctively wanted to build linear pipelines, but health monitoring isn't linear — sometimes you need to loop back, sometimes escalate immediately. LangGraph forced me to think about state, transitions, and edge cases in a way that made me a better system designer. I also learned that prompts for specialized agents need precision — writing for a Risk Assessment Agent is very different from a general chatbot."</div>
+    </div>
+
+    <div class="script-segment">
+      <div class="script-time">▶ 6:30 – 7:00 · CONCLUSION</div>
+      <div class="script-text">"To wrap up — this project taught me that agentic AI is not just about connecting an LLM to tools. It's about designing systems where AI can reason, route, and respond autonomously — with the right guardrails in place. I believe systems like this represent the future of real-time AI in high-stakes environments. Thank you for watching. All source code and documentation are included in the project repository."</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="doc-footer">
+    <span>AI-POWERED SOLDIER HEALTH TRACKING SYSTEM // PROJECT SUBMISSION</span>
+    <span>CONFIDENTIAL · ASSIGNMENT USE ONLY</span>
+  </div>
+
+</div>
+</body>
+</html>
